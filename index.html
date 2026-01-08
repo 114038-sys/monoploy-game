@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Untitled</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>早春・臥遊：名畫大富翁</title>
+    
+    <!-- 引入 Tailwind CSS (樣式庫) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 引入 React 和 ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- 引入 Babel (讓瀏覽器看懂 JSX) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        /* 自定義捲軸樣式 */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #dcd0b6;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #8b7e66;
+            border-radius: 3px;
+        }
+        .writing-vertical-rl {
+            writing-mode: vertical-rl;
+        }
+        @keyframes fade-in {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .animate-fade-in {
+            animation: fade-in 0.5s ease-out;
+        }
+    </style>
+</head>
+<body class="bg-[#f0e6d2]">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- 內嵌圖示 (SVG Icons) ---
+        // 為確保單檔執行無誤，直接內嵌 SVG，不依賴外部 Icon 庫
+        const IconBase = ({ d, className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                {d}
+            </svg>
+        );
+
+        const Dice5 = (props) => <IconBase {...props} d={<><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><path d="M16 8h.01"/><path d="M8 8h.01"/><path d="M8 16h.01"/><path d="M16 16h.01"/><path d="M12 12h.01"/></>} />;
+        const Scroll = (props) => <IconBase {...props} d={<><path d="M8 2h2"/><path d="M14 2h2"/><path d="M5.5 2h13a1.5 1.5 0 0 1 1.5 1.5v17a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20.5v-17A1.5 1.5 0 0 1 5.5 2Z"/><path d="M4 6.5h16"/></>} />;
+        const Mountain = (props) => <IconBase {...props} d={<path d="m8 3 4 8 5-5 5 15H2L8 3z"/>} />;
+        const Trees = (props) => <IconBase {...props} d={<><path d="M10 10v.2A3 3 0 0 1 8.9 16v0H5v0h0a3 3 0 0 1-1-5.8V10a3 3 0 0 1 5.3-1.3z"/><path d="M7 16v6"/><path d="M13 19v3"/><path d="M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .9-1.7l-1-1.5a1 1 0 0 0-1.7 0l-2.5 3.8L12 19z"/></>} />;
+        const Waves = (props) => <IconBase {...props} d={<><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></>} />;
+        const Users = (props) => <IconBase {...props} d={<><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>} />;
+        const Landmark = (props) => <IconBase {...props} d={<><line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y1="18" y2="11"/><line x1="10" x2="10" y1="18" y2="11"/><line x1="14" x2="14" y1="18" y2="11"/><line x1="18" x2="18" y1="18" y2="11"/><polygon points="12 2 20 7 4 7"/></>} />;
+        const Stamp = (props) => <IconBase {...props} d={<><path d="M5 22h14"/><path d="M19.27 13.73A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V22h16v-6.5a2.5 2.5 0 0 0-.73-1.77Z"/><path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-6 0c0 2 1 2 1 3.5V13"/></>} />;
+        const Search = (props) => <IconBase {...props} d={<><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></>} />;
+        const Play = (props) => <IconBase {...props} d={<polygon points="6 3 20 12 6 21 6 3"/>} />;
+        const RefreshCw = (props) => <IconBase {...props} d={<><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></>} />;
+
+        // --- 遊戲組件 ---
+        const EarlySpringGame = () => {
+          // --- 遊戲設定 ---
+          const INITIAL_MONEY = 1000;
+          const TIME_LIMIT = 300; 
+          const PASS_GO_REWARD = 200;
+
+          const BOARD_CONFIG = [
+            { id: 0, name: "起點", type: "start", icon: <Stamp className="w-6 h-6" />, desc: "早春壬子年郭熙畫", color: "bg-red-100" },
+            { id: 1, name: "題跋", type: "chance", icon: <Search className="w-5 h-5" />, desc: "觀畫領悟", color: "bg-yellow-100" },
+            { id: 2, name: "行旅人物", type: "event", icon: <Users className="w-5 h-5" />, cost: 0, desc: "遇見樵夫", color: "bg-green-100" },
+            { id: 3, name: "深淵", type: "property", icon: <Waves className="w-5 h-5" />, cost: 150, rent: 20, desc: "下臨深淵", color: "bg-blue-50" },
+            { id: 4, name: "殿堂樓閣", type: "property", icon: <Landmark className="w-5 h-5" />, cost: 200, rent: 30, desc: "深山樓閣", color: "bg-orange-50" },
+            { id: 5, name: "溪澗", type: "property", icon: <Waves className="w-5 h-5" />, cost: 120, rent: 15, desc: "谷間流水", color: "bg-blue-50" },
+            
+            { id: 6, name: "蟹爪枝", type: "property", icon: <Trees className="w-5 h-5" />, cost: 180, rent: 25, desc: "如蟹爪布掌", color: "bg-amber-50" },
+            { id: 7, name: "雲頭皴", type: "property", icon: <Mountain className="w-5 h-5" />, cost: 220, rent: 35, desc: "捲雲般山石", color: "bg-stone-100" },
+            { id: 8, name: "雲頭皴", type: "property", icon: <Mountain className="w-5 h-5" />, cost: 220, rent: 35, desc: "鬼斧神工", color: "bg-stone-100" },
+            { id: 9, name: "蟹爪枝", type: "property", icon: <Trees className="w-5 h-5" />, cost: 180, rent: 25, desc: "枯樹生機", color: "bg-amber-50" },
+
+            { id: 10, name: "雲頭皴", type: "property", icon: <Mountain className="w-5 h-5" />, cost: 240, rent: 40, desc: "層巒疊嶂", color: "bg-stone-100" },
+            { id: 11, name: "蟹爪枝", type: "property", icon: <Trees className="w-5 h-5" />, cost: 180, rent: 25, desc: "虯曲枝幹", color: "bg-amber-50" },
+            { id: 12, name: "溪澗", type: "property", icon: <Waves className="w-5 h-5" />, cost: 120, rent: 15, desc: "潺潺流水", color: "bg-blue-50" },
+            { id: 13, name: "行旅人物", type: "event", icon: <Users className="w-5 h-5" />, cost: 0, desc: "遇見漁人", color: "bg-green-100" },
+            { id: 14, name: "殿堂樓閣", type: "property", icon: <Landmark className="w-5 h-5" />, cost: 200, rent: 30, desc: "隱世建築", color: "bg-orange-50" },
+            { id: 15, name: "深淵", type: "property", icon: <Waves className="w-5 h-5" />, cost: 150, rent: 20, desc: "神秘幽谷", color: "bg-blue-50" },
+
+            { id: 16, name: "平坡", type: "property", icon: <Mountain className="w-5 h-5" />, cost: 100, rent: 10, desc: "平遠之景", color: "bg-stone-50" },
+            { id: 17, name: "題跋", type: "chance", icon: <Scroll className="w-5 h-5" />, desc: "林泉高致", color: "bg-yellow-100" },
+            { id: 18, name: "印章", type: "tax", icon: <Stamp className="w-5 h-5" />, desc: "郭熙筆", color: "bg-red-50" },
+            { id: 19, name: "雲頭皴", type: "property", icon: <Mountain className="w-5 h-5" />, cost: 220, rent: 35, desc: "主峰氣勢", color: "bg-stone-100" },
+          ];
+
+          const [gameState, setGameState] = useState('start'); 
+          const [position, setPosition] = useState(0);
+          const [money, setMoney] = useState(INITIAL_MONEY);
+          const [score, setScore] = useState(0); 
+          const [timeLeft, setTimeLeft] = useState(TIME_LIMIT);
+          const [properties, setProperties] = useState({});
+          const [log, setLog] = useState(["歡迎來到《早春・臥遊》。"]);
+          const [diceRolling, setDiceRolling] = useState(false);
+          const [diceValue, setDiceValue] = useState(1);
+          const [showModal, setShowModal] = useState(null); 
+          const [currentCell, setCurrentCell] = useState(null);
+          
+          const scrollRef = useRef(null);
+
+          useEffect(() => {
+            let timer;
+            if (gameState === 'playing' && timeLeft > 0) {
+              timer = setInterval(() => {
+                setTimeLeft((prev) => prev - 1);
+              }, 1000);
+            } else if (timeLeft === 0 && gameState === 'playing') {
+              endGame();
+            }
+            return () => clearInterval(timer);
+          }, [gameState, timeLeft]);
+
+          useEffect(() => {
+            if (scrollRef.current) {
+              scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+            }
+          }, [log]);
+
+          const addLog = (msg) => {
+            setLog((prev) => [...prev, msg]);
+          };
+
+          const startGame = () => {
+            setGameState('playing');
+            setMoney(INITIAL_MONEY);
+            setScore(0);
+            setPosition(0);
+            setTimeLeft(TIME_LIMIT);
+            setProperties({});
+            setLog(["遊戲開始！您擁有 1000 墨韻值。請擲骰子遊歷山水。"]);
+            setShowModal(null);
+          };
+
+          const endGame = () => {
+            setGameState('ended');
+            let rank = "畫工 (初學)";
+            if (score > 2500) rank = "神妙能品 (大師)";
+            else if (score > 1500) rank = "翰林待詔 (宮廷畫師)";
+            else if (score > 800) rank = "登堂入室 (資深)";
+            
+            addLog(`日落山林，遊戲結束。總靈感：${score}。評價：${rank}`);
+          };
+
+          const rollDice = () => {
+            if (diceRolling || gameState !== 'playing' || showModal) return;
+            
+            setDiceRolling(true);
+            let count = 0;
+            const interval = setInterval(() => {
+              setDiceValue(Math.floor(Math.random() * 6) + 1);
+              count++;
+              if (count > 10) {
+                clearInterval(interval);
+                const steps = Math.floor(Math.random() * 6) + 1;
+                setDiceValue(steps);
+                setDiceRolling(false);
+                movePlayer(steps);
+              }
+            }, 50);
+          };
+
+          const movePlayer = (steps) => {
+            let newPos = position + steps;
+            
+            if (newPos >= BOARD_CONFIG.length) {
+              newPos = newPos % BOARD_CONFIG.length;
+              setMoney((prev) => prev + PASS_GO_REWARD);
+              addLog(`經過「起點」，獲得 ${PASS_GO_REWARD} 墨韻補充。`);
+            }
+            
+            setPosition(newPos);
+            
+            setTimeout(() => {
+              handleLanding(newPos);
+            }, 400);
+          };
+
+          const handleLanding = (pos) => {
+            const cell = BOARD_CONFIG[pos];
+            setCurrentCell(cell);
+            
+            if (properties[cell.id]) {
+                const bonus = cell.rent * properties[cell.id];
+                setScore(prev => prev + bonus);
+                addLog(`回到【${cell.name}】，溫故知新，獲得 ${bonus} 靈感。`);
+            }
+
+            if (cell.type === 'property') {
+              if (!properties[cell.id]) {
+                setShowModal('buy');
+              } else {
+                setShowModal('upgrade');
+              }
+            } else if (cell.type === 'event') {
+              triggerEvent(cell);
+            } else if (cell.type === 'chance') {
+              triggerChance();
+            } else if (cell.type === 'tax') {
+               const bonus = 150;
+               setMoney(prev => prev + bonus);
+               setScore(prev => prev + 100);
+               addLog(`鑑賞【${cell.name}】，獲得大師認證，獎勵 ${bonus} 墨韻與 100 靈感！`);
+            } else {
+              addLog(`抵達 ${cell.name}。`);
+            }
+          };
+
+          const buyProperty = () => {
+            if (money >= currentCell.cost) {
+              setMoney(prev => prev - currentCell.cost);
+              setProperties(prev => ({ ...prev, [currentCell.id]: 1 }));
+              setScore(prev => prev + currentCell.rent * 5); 
+              addLog(`消耗 ${currentCell.cost} 墨韻，臨摹了【${currentCell.name}】。`);
+              setShowModal(null);
+            } else {
+              addLog(`墨韻不足，無法臨摹【${currentCell.name}】。`);
+              setShowModal(null);
+            }
+          };
+
+          const upgradeProperty = () => {
+            const upgradeCost = Math.floor(currentCell.cost * 0.6);
+            if (money >= upgradeCost && properties[currentCell.id] < 3) {
+              setMoney(prev => prev - upgradeCost);
+              setProperties(prev => ({ ...prev, [currentCell.id]: properties[currentCell.id] + 1 }));
+              setScore(prev => prev + currentCell.rent * 8);
+              addLog(`消耗 ${upgradeCost} 墨韻，對【${currentCell.name}】進行了深入渲染，靈感大增！`);
+            } else if (properties[currentCell.id] >= 3) {
+              addLog(`【${currentCell.name}】已臻化境，無法再提升。`);
+            } else {
+              addLog(`墨韻不足，無法升級。`);
+            }
+            setShowModal(null);
+          };
+
+          const triggerEvent = (cell) => {
+            const gain = 100;
+            setMoney(prev => prev + gain);
+            setScore(prev => prev + 50);
+            addLog(`【${cell.name}】山林間心情舒暢，恢復 ${gain} 墨韻。`);
+          };
+
+          const triggerChance = () => {
+            const outcomes = [
+              { text: "研讀《林泉高致》，畫藝大進！", money: 0, score: 150 },
+              { text: "墨汁不慎打翻，清理浪費了一些時間。", money: -50, score: 0 },
+              { text: "春雨綿綿，正是賞畫好時節。", money: 80, score: 80 },
+              { text: "偶得佳句，題詩一首。", money: 0, score: 120 },
+              { text: "看見山嵐變幻，若有所悟。", money: 0, score: 100 },
+            ];
+            const result = outcomes[Math.floor(Math.random() * outcomes.length)];
+            setMoney(prev => prev + result.money);
+            setScore(prev => prev + result.score);
+            addLog(`機緣：${result.text}`);
+          };
+
+          const getCellStyle = (index) => {
+            if (index === 0) return { gridColumn: 6, gridRow: 6 };
+            if (index >= 1 && index <= 5) return { gridColumn: 6 - index, gridRow: 6 };
+            if (index >= 6 && index <= 9) return { gridColumn: 1, gridRow: 6 - (index - 5) };
+            if (index >= 10 && index <= 15) return { gridColumn: index - 9, gridRow: 1 };
+            if (index >= 16 && index <= 19) return { gridColumn: 6, gridRow: index - 14 };
+            return {};
+          };
+
+          const formatTime = (seconds) => {
+            const m = Math.floor(seconds / 60);
+            const s = seconds % 60;
+            return `${m}:${s < 10 ? '0' : ''}${s}`;
+          };
+
+          return (
+            <div className="min-h-screen bg-[#f3e9d2] font-serif text-[#3d3d3d] flex flex-col items-center overflow-hidden">
+              
+              {/* 頂部資訊欄 */}
+              <div className="w-full max-w-5xl px-4 py-3 flex justify-between items-center border-b-2 border-[#8b7e66] bg-[#e6dcc5] shadow-sm z-10">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-[#a83232] rounded flex items-center justify-center text-[#f3e9d2] font-bold text-xl">
+                     郭
+                  </div>
+                  <div>
+                    <h1 className="text-xl md:text-2xl font-bold tracking-widest text-[#5c4a34]">早春・臥遊</h1>
+                    <p className="text-xs text-[#8b7e66]">北宋名畫微桌遊</p>
+                  </div>
+                </div>
+                <div className="flex gap-4 md:gap-8 text-sm md:text-lg font-bold">
+                  <div className="flex flex-col md:flex-row items-end md:items-center gap-1">
+                    <span className="text-[#a83232]">剩餘時間</span> 
+                    <span className="font-mono text-xl">{formatTime(timeLeft)}</span>
+                  </div>
+                  <div className="flex flex-col md:flex-row items-end md:items-center gap-1">
+                    <span className="text-[#5c4a34]">墨韻(資金)</span> 
+                    <span className="font-mono text-xl">{money}</span>
+                  </div>
+                   <div className="flex flex-col md:flex-row items-end md:items-center gap-1">
+                    <span className="text-[#5c4a34]">靈感(分數)</span> 
+                    <span className="font-mono text-xl text-[#a83232]">{score}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* 遊戲主區域 */}
+              <div className="flex-1 w-full max-w-6xl p-2 md:p-6 flex flex-col md:flex-row gap-4 justify-center items-start">
+                
+                {/* 棋盤區域 */}
+                <div className="relative w-full md:w-auto flex-shrink-0 aspect-square md:aspect-[6/5] max-h-[80vh] mx-auto bg-[#dcd0b6] rounded-lg shadow-2xl border-8 border-[#5c4a34] p-2 md:p-3">
+                  
+                  <div className="grid grid-cols-6 grid-rows-6 gap-1 md:gap-2 h-full w-full">
+                    
+                    {/* 中央畫作 */}
+                    <div className="col-start-2 col-end-6 row-start-2 row-end-6 bg-[#f7f3e8] border-2 border-[#8b7e66] relative flex items-center justify-center overflow-hidden shadow-inner group">
+                       <img 
+                         src="https://upload.wikimedia.org/wikipedia/commons/5/52/Guo_Xi_-_Early_Spring_-_Google_Art_Project.jpg" 
+                         alt="早春圖" 
+                         className="absolute inset-0 w-full h-full object-cover transition-transform duration-[20s] ease-linear scale-100 group-hover:scale-110"
+                         style={{ objectPosition: 'center 35%' }}
+                       />
+                       
+                       <div className="absolute inset-0 bg-[#f3e9d2] opacity-10 pointer-events-none mix-blend-multiply"></div>
+                       
+                       {gameState === 'start' && (
+                         <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center z-20 backdrop-blur-sm animate-fade-in">
+                           <h2 className="text-4xl md:text-6xl font-bold text-[#f3e9d2] mb-4 tracking-[0.2em] shadow-black drop-shadow-lg">早春圖</h2>
+                           <button 
+                             onClick={startGame}
+                             className="px-8 py-3 bg-[#a83232] text-[#f3e9d2] text-xl font-bold rounded-full shadow-xl hover:bg-[#c44040] hover:scale-105 transition-all flex items-center gap-2"
+                           >
+                             <Play className="w-6 h-6" /> 開始臥遊
+                           </button>
+                         </div>
+                       )}
+
+                       {gameState === 'ended' && (
+                         <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center z-20 backdrop-blur-sm text-[#f3e9d2] text-center p-6 animate-fade-in">
+                           <h2 className="text-3xl md:text-4xl font-bold mb-2">旅程結束</h2>
+                           <p className="text-lg mb-6 opacity-90">您的總靈感：<span className="text-[#a83232] text-3xl font-bold mx-2">{score}</span></p>
+                           <button 
+                             onClick={startGame}
+                             className="px-6 py-2 bg-[#5c4a34] text-[#f3e9d2] font-bold rounded shadow hover:bg-[#6e5a40] flex items-center gap-2"
+                           >
+                             <RefreshCw className="w-5 h-5" /> 重新開始
+                           </button>
+                         </div>
+                       )}
+
+                       {showModal && gameState === 'playing' && (
+                         <div className="absolute inset-0 z-30 flex items-center justify-center p-4 bg-black/20 backdrop-blur-[2px]">
+                           <div className="bg-[#f3e9d2] p-6 rounded-lg border-2 border-[#5c4a34] max-w-sm w-full shadow-2xl text-center animate-fade-in">
+                             <div className="mb-4 flex justify-center text-[#5c4a34]">
+                                {currentCell?.icon}
+                             </div>
+                             <h3 className="text-2xl font-bold mb-2 text-[#a83232]">{currentCell?.name}</h3>
+                             <p className="mb-6 text-[#5c4a34] font-medium">{currentCell?.desc}</p>
+                             
+                             {showModal === 'buy' && (
+                               <div className="space-y-3">
+                                 <p className="text-sm text-gray-600">花費 <span className="font-bold text-[#5c4a34]">{currentCell?.cost}</span> 墨韻進行臨摹？</p>
+                                 <div className="flex justify-center gap-3">
+                                   <button onClick={buyProperty} className="flex-1 py-2 bg-[#5c4a34] text-[#f3e9d2] rounded hover:bg-[#4a3b2a] font-bold">臨摹</button>
+                                   <button onClick={() => setShowModal(null)} className="flex-1 py-2 border-2 border-[#5c4a34] text-[#5c4a34] rounded hover:bg-[#e6dcc5] font-bold">觀望</button>
+                                 </div>
+                               </div>
+                             )}
+                             
+                             {showModal === 'upgrade' && (
+                               <div className="space-y-3">
+                                 <p className="text-sm text-gray-600">花費 <span className="font-bold text-[#5c4a34]">{Math.floor(currentCell?.cost * 0.6)}</span> 墨韻進行深入渲染？</p>
+                                 <div className="flex justify-center gap-3">
+                                   <button onClick={upgradeProperty} className="flex-1 py-2 bg-[#a83232] text-white rounded hover:bg-[#8b2a2a] font-bold">渲染</button>
+                                   <button onClick={() => setShowModal(null)} className="flex-1 py-2 border-2 border-[#5c4a34] text-[#5c4a34] rounded hover:bg-[#e6dcc5] font-bold">離開</button>
+                                 </div>
+                               </div>
+                             )}
+                           </div>
+                         </div>
+                       )}
+                    </div>
+
+                    {BOARD_CONFIG.map((cell, index) => {
+                      const isPlayerHere = position === index;
+                      const style = getCellStyle(index);
+                      const isOwned = properties[cell.id] > 0;
+                      const level = properties[cell.id] || 0;
+                      
+                      return (
+                        <div 
+                          key={cell.id} 
+                          style={style}
+                          className={`
+                            relative border border-[#8b7e66] p-0.5 md:p-1 flex flex-col items-center justify-center text-center select-none shadow-sm
+                            transition-all duration-300
+                            ${cell.color}
+                            ${isPlayerHere ? 'ring-4 ring-[#a83232] ring-opacity-70 z-10 scale-105' : ''}
+                            ${isOwned ? 'bg-[#d4c5a9]' : ''}
+                          `}
+                        >
+                          {isOwned && (
+                            <div className="absolute top-0 right-0 p-0.5 md:px-1 bg-[#a83232] text-[#f3e9d2] text-[8px] md:text-[10px] leading-none rounded-bl font-bold shadow-sm">
+                              {level === 1 ? '摹' : level === 2 ? '習' : '精'}
+                            </div>
+                          )}
+
+                          <div className={`text-[#5c4a34] mb-0.5 md:mb-1 ${isPlayerHere ? 'animate-bounce' : ''}`}>
+                            {React.cloneElement(cell.icon, { className: 'w-4 h-4 md:w-6 md:h-6' })}
+                          </div>
+                          
+                          <div className="text-[10px] md:text-xs font-bold text-[#3d3d3d] leading-tight line-clamp-1">
+                            {cell.name}
+                          </div>
+                          
+                          {cell.type === 'property' && (
+                            <div className="text-[9px] md:text-[10px] text-[#8b7e66] font-mono mt-0.5">
+                              ${cell.cost}
+                            </div>
+                          )}
+
+                          {isPlayerHere && (
+                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
+                               <div className="text-3xl md:text-4xl drop-shadow-lg transform -translate-y-2 md:-translate-y-4">
+                                 🖌️
+                               </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 右側控制面板 */}
+                <div className="w-full md:w-80 flex flex-col gap-4">
+                  
+                  <div className="bg-[#e6dcc5] p-4 rounded-lg border border-[#8b7e66] shadow-md relative overflow-hidden">
+                    <div className="absolute top-0 right-0 opacity-10 pointer-events-none">
+                      <Mountain className="w-32 h-32" />
+                    </div>
+
+                    <h2 className="text-lg font-bold border-b border-[#8b7e66] pb-2 mb-4 text-[#5c4a34] flex items-center gap-2">
+                      <Scroll className="w-5 h-5"/> 遊歷日誌
+                    </h2>
+                    
+                    <div ref={scrollRef} className="bg-[#f7f3e8]/50 rounded p-2 overflow-y-auto text-sm space-y-2 mb-4 h-40 border border-[#dcd0b6] shadow-inner font-medium custom-scrollbar">
+                       {log.map((l, i) => (
+                         <div key={i} className="text-[#4a3b2a] border-b border-[#dcd0b6]/50 pb-1 last:border-0 last:pb-0">
+                            <span className="opacity-50 mr-2">[{i+1}]</span>{l}
+                         </div>
+                       ))}
+                    </div>
+
+                    {gameState === 'playing' ? (
+                      <div className="flex flex-col gap-2">
+                         <button 
+                          onClick={rollDice}
+                          disabled={diceRolling || showModal !== null}
+                          className={`
+                            w-full py-4 rounded-lg text-xl font-bold shadow-lg transition-all transform active:scale-95 flex items-center justify-center gap-3 border-2
+                            ${diceRolling || showModal 
+                              ? 'bg-[#8b7e66] border-[#8b7e66] text-[#dcd0b6] cursor-not-allowed opacity-70' 
+                              : 'bg-[#2c2c2c] border-[#2c2c2c] text-[#f0e6d2] hover:bg-[#4a4a4a] hover:border-[#4a4a4a]'}
+                          `}
+                        >
+                          {diceRolling ? (
+                             <span className="animate-spin"><RefreshCw className="w-6 h-6"/></span>
+                          ) : (
+                             <Dice5 className="w-7 h-7" />
+                          )}
+                          {diceRolling ? '運筆中...' : '擲骰運筆'}
+                        </button>
+                        <div className="text-center text-xs text-[#8b7e66] mt-1">
+                           {diceRolling ? `點數: ${diceValue}` : '點擊上方按鈕移動'}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-center p-4 text-[#8b7e66] italic">
+                         {gameState === 'start' ? '請點擊畫作中央開始' : '遊戲已結束'}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="bg-[#f7f3e8] p-4 rounded-lg border border-[#8b7e66] shadow-sm text-sm text-[#5c4a34]">
+                     <h3 className="font-bold mb-3 text-base border-b border-[#dcd0b6] pb-1">圖例說明</h3>
+                     <ul className="grid grid-cols-2 gap-2">
+                       <li className="flex items-center gap-2"><div className="p-1 bg-stone-100 rounded"><Mountain className="w-3.5 h-3.5"/></div> <span>雲頭皴</span></li>
+                       <li className="flex items-center gap-2"><div className="p-1 bg-amber-50 rounded"><Trees className="w-3.5 h-3.5"/></div> <span>蟹爪枝</span></li>
+                       <li className="flex items-center gap-2"><div className="p-1 bg-blue-50 rounded"><Waves className="w-3.5 h-3.5"/></div> <span>溪澗深淵</span></li>
+                       <li className="flex items-center gap-2"><div className="p-1 bg-orange-50 rounded"><Landmark className="w-3.5 h-3.5"/></div> <span>樓閣</span></li>
+                       <li className="flex items-center gap-2"><div className="p-1 bg-green-100 rounded"><Users className="w-3.5 h-3.5"/></div> <span>行旅(事件)</span></li>
+                       <li className="flex items-center gap-2"><div className="p-1 bg-yellow-100 rounded"><Search className="w-3.5 h-3.5"/></div> <span>題跋(機緣)</span></li>
+                     </ul>
+                  </div>
+
+                </div>
+              </div>
+              
+              <div className="w-full text-center py-2 bg-[#e6dcc5] text-[#8b7e66] text-xs border-t border-[#8b7e66]">
+                 設計概念：大富翁變體 | 背景：郭熙《早春圖》 (公有領域) | 下載體驗版
+              </div>
+            </div>
+          );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<EarlySpringGame />);
+    </script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
